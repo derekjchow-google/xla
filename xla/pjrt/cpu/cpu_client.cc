@@ -589,6 +589,21 @@ static absl::StatusOr<std::unique_ptr<xla::Executable>> CompileAheadOfTime(
 
 absl::StatusOr<std::unique_ptr<PjRtLoadedExecutable>>
 PjRtCpuClient::CompileAndLoad(mlir::ModuleOp module, CompileOptions options) {
+  std::cerr << __FILE__ << __LINE__ << std::endl;
+
+  auto name = module.getName();
+  if (name) {
+    std::cerr << "Writing " << name.value().str() << std::endl;
+    std::string filename =
+        absl::StrCat("/tmp/", name.value().str(), ".mlir");
+    std::string module_str;
+    llvm::raw_string_ostream os(module_str);
+    module.print(os);
+    os.flush();
+    TF_RETURN_IF_ERROR(tsl::WriteStringToFile(tsl::Env::Default(), filename, module_str));
+    std::cerr << "Wrote " << name.value().str() << std::endl;
+  }
+
   XlaComputation xla_computation;
   ExecutableBuildOptions& exec_build_options = options.executable_build_options;
   TF_RETURN_IF_ERROR(MlirToXlaComputation(
@@ -637,6 +652,7 @@ PjRtCpuClient::CompileAndLoad(mlir::ModuleOp module, CompileOptions options) {
 absl::StatusOr<std::unique_ptr<PjRtLoadedExecutable>>
 PjRtCpuClient::CompileAndLoad(const XlaComputation& computation,
                               CompileOptions options) {
+  std::cerr << __FILE__ << __LINE__ << std::endl;
   std::vector<const Shape*> argument_layout_pointers;
   const ExecutableBuildOptions& build_options =
       options.executable_build_options;
